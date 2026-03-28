@@ -1,6 +1,5 @@
 package org.intense;
 
-import com.google.googlejavaformat.Input;
 import org.intense.Symbols.ClassSymbol;
 import org.intense.Symbols.FunctionSymbol;
 import org.intense.Symbols.ValSymbol;

@@ -33,7 +33,7 @@
   (var my-list:Any is [2123 232 321 321 321])
   (return null))
 
-  ;; (def main:None [] is null)
+   (def main:None [] is null)
 
 
 (def main:None []

@@ -1,12 +1,14 @@
 package org.intense;
 
-import com.facebook.ktfmt.format.Formatter
 import org.intense.ast.ASTNode
 import java.io.File
 
 class Compiler(private var environment: SymbolTable) {
-    private fun formatKotlinCode(code: String): String {
-        return Formatter.format(code)
+    private fun formatCCode(codePath: String): Unit {
+        val pb:ProcessBuilder = ProcessBuilder("clang-format", "-i", codePath);
+        pb.inheritIO();
+        val p:Process = pb.start();
+        p.waitFor();
     }
 
 
@@ -19,8 +21,8 @@ class Compiler(private var environment: SymbolTable) {
             codeBuilder.appendLine(code)
         }
 
-        File(outputPath).writeText(formatKotlinCode(codeBuilder.toString()))
-//        File(outputPath).writeText(codeBuilder.toString())
+        File(outputPath).writeText(codeBuilder.toString())
+        formatCCode(outputPath)
     }
 
 

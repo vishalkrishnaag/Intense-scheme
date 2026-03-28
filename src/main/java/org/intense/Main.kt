@@ -18,7 +18,7 @@ fun main(args: Array<String>) {
             val compiler = Compiler(environment)
             val newFile = File(
                 path.parent.toFile(),
-                path.fileName.toString().substringBeforeLast('.') + ".kt"
+                path.fileName.toString().substringBeforeLast('.') + ".c"
             )
             compiler.generateKotlinFile(astNodes,newFile.path)
 
