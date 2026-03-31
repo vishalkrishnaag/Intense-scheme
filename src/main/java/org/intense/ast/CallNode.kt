@@ -113,7 +113,7 @@ class CallNode(private var operand: ASTNode?, private var params: List<ASTNode>?
             return if (annotated) {
                 "\n$code \n$callCode"
             } else {
-                "\n$code($callCode)"
+                "\n$code($callCode);"
             }
 
 
@@ -121,7 +121,7 @@ class CallNode(private var operand: ASTNode?, private var params: List<ASTNode>?
             return if (annotated) {
                 "\n$code\n"
             } else {
-                "\n$code()"
+                "\n$code();"
             }
 
         }

@@ -23,8 +23,6 @@ public class Parser {
     private final SymbolTable env;
     private Map<String, Type> FieldList = new HashMap<>();
     private Map<String, FunctionSymbol> methodList = new HashMap<>();
-    private boolean classEnabled = false;
-    private boolean returnEnabled = false;
     // false means field true means inside a method or if else cond
     private boolean variableScopeIsLocal = false;
 
@@ -42,12 +40,6 @@ public class Parser {
                 this.nodeList.add(input);
         }
 
-    }
-
-    private void throwClassNotEnabled() {
-        if (!classEnabled) {
-            throw new RuntimeException(currentToken.getValue() + " is only allowed inside a class");
-        }
     }
 
     public ASTNode parse() {
@@ -83,7 +75,6 @@ public class Parser {
             }
             case RETURN -> {
                 advance();
-                returnEnabled = true;
                 return new ReturnNode(parse());
             }
             case PACKAGE -> {
@@ -98,79 +89,40 @@ public class Parser {
                 return new TryCatchNode(tryNode);
             }
             case CATCH -> {
-                throwClassNotEnabled();
                 advance();
                 AtomNode atom = parseIfAtom();
                 // val x:String?
                 consume(TokenType.SYMBOL);
                 ASTNode dataType = null;
-                if (currentToken.getType() == TokenType.COLON) {
-                    advance();
-                    dataType = parseAtom();
-                }
-//                boolean question = currentToken.getType() == TokenType.NULLABLE;
-//                if (question) {
-//                    advance();
-//                }
                 List<ASTNode> elements = new ArrayList<>();
                 while (currentToken.getType() != TokenType.RPAREN &&
                         currentToken.getType() != TokenType.EOF) {
                     elements.add(parse());
                 }
-                if (dataType != null) {
-                    env.defineV(atom.getValue(), new ValSymbol(new CustomDataType(), variableScopeIsLocal));
-                }
-                return new CatchNode(atom, dataType, new DataListNode(elements));
+                return new CatchNode(atom, new DataListNode(elements));
             }
             case WHILE -> {
-                throwClassNotEnabled();
                 advance();
                 return new WhileConditionNode(parse(), parse());
             }
-            case SET -> {
-                throwClassNotEnabled();
-                advance();
-                AtomNode first = parseIfAtom();
-                advance();
-                List<ASTNode> rest = new ArrayList<>();
-                while (currentToken.getType() != TokenType.RPAREN && currentToken.getType() != TokenType.EOF) {
-                    rest.add(parse());
-                }
-                if (rest.isEmpty()) {
-                    throw new RuntimeException("(Invalid syntax set assign assignee)");
-                }
-                return new SetNode(first, new DataListNode(rest));
-            }
-            case GET -> {
-                throwClassNotEnabled();
-                advance();
-                ASTNode first = parseAtom();
-                return new GetNode(first);
+            case USING -> {
+                //todo
+                AtomNode atom =null;
+                return new DefArgumentNode(atom);
             }
             case TokenType.DEF -> {
-                returnEnabled = false;
                 variableScopeIsLocal = true;
-                throwClassNotEnabled();
                 advance();
                 AtomNode atom = parseIfAtom();
                 List<ASTNode> elements = new ArrayList<>();
                 List<DefArgumentNode> arguments = null;
                 // function name should be a symbol
                 consume(TokenType.SYMBOL);
-                consume(TokenType.COLON);
-                ASTNode dataType = parseAtom();
-                boolean question = currentToken.getType() == TokenType.NULLABLE;
-                if (question) {
-                    advance();
-                }
-                if (currentToken.getType() == TokenType.LPAREN) {
-                    arguments = parseUsing();
-                    consume(TokenType.RPAREN);
-                } else if (currentToken.getType() == TokenType.LLIST) {
+                if (currentToken.getType() == TokenType.LLIST) {
                     arguments = parseUsing();
                     consume(TokenType.RLIST);
                 } else {
-                    throw new RuntimeException("expected an argument list , if no argument list then [] is expected");
+
                 }
                 while (currentToken.getType() != TokenType.RPAREN && currentToken.getType() != TokenType.EOF) {
                     elements.add(parse());
@@ -180,19 +132,10 @@ public class Parser {
                 } else {
                     env.define(atom.getValue(), new FunctionSymbol(0, new GenericType()));
                 }
-
-                if (dataType.inferType(env) instanceof NoneType && returnEnabled && !question) {
-                    throw new RuntimeException("Remove the return statement from method " + atom.getValue() + " because it return None");
-                }
-                if (question && !returnEnabled) {
-                    throw new RuntimeException("a return statement is expected in method " + atom.getValue());
-                }
-                returnEnabled = false;
                 variableScopeIsLocal = false;
-                return new DefNode(atom, dataType, arguments, elements, question);
+                return new DefNode(atom, null,arguments, elements);
             }
             case TokenType.CLASS -> {
-                classEnabled = true;
                 advance(); // eat class
                 List<ASTNode> elements = new ArrayList<>();
                 AtomNode atomNode = parseIfAtom();
@@ -213,58 +156,7 @@ public class Parser {
                 }
                 return new EnumNode(atomNode, elements);
             }
-            case TokenType.VAL -> {
-                throwClassNotEnabled();
-                advance();
-                AtomNode atom = parseIfAtom();
-                // val x:String?
-                consume(TokenType.SYMBOL);
-                ASTNode dataType = null;
-                if (currentToken.getType() == TokenType.COLON) {
-                    advance();
-                    dataType = parseAtom();
-                }
-                boolean question = currentToken.getType() == TokenType.NULLABLE;
-                if (question) {
-                    advance();
-                }
-                List<ASTNode> elements = new ArrayList<>();
-                while (currentToken.getType() != TokenType.RPAREN &&
-                        currentToken.getType() != TokenType.EOF) {
-                    elements.add(parse());
-                }
-                if (dataType != null) {
-                    env.defineV(atom.getValue(), new ValSymbol(new CustomDataType(), variableScopeIsLocal));
-                }
-                return new ValNode(atom, dataType, new DataListNode(elements), question);
-            }
-            case TokenType.VAR -> {
-                throwClassNotEnabled();
-                advance();
-                AtomNode atom = parseIfAtom();
-                // var
-                ASTNode dataType = null;
-                consume(TokenType.SYMBOL);
-                if (currentToken.getType() == TokenType.COLON) {
-                    advance();
-                    dataType = parseAtom();
-                }
-                boolean question = currentToken.getType() == TokenType.NULLABLE;
-                if (question) {
-                    advance();
-                }
-                List<ASTNode> elements = new ArrayList<>();
-                while (currentToken.getType() != TokenType.RPAREN &&
-                        currentToken.getType() != TokenType.EOF) {
-                    elements.add(parse());
-                }
-                if (dataType != null) {
-                    env.defineV(atom.getValue(), new VarSymbol(new CustomDataType(), variableScopeIsLocal));
-                }
-                return new VarNode(atom, dataType, new DataListNode(elements), question);
-            }
             case TokenType.IF -> {
-                throwClassNotEnabled();
                 advance();
                 // function name should be a symbol
                 ASTNode ifExpr = parse();
@@ -297,10 +189,6 @@ public class Parser {
             case TokenType.RPAREN, RLIST -> {
                 return null;
             }
-            case TokenType.IS -> {
-                advance();
-                return new ConnectiveNode("is");
-            }
             default -> {
                 return parseAtom();
             }
@@ -318,13 +206,7 @@ public class Parser {
                 AtomNode argAtom = parseIfAtom();
                 // atom:Type "value"
                 consume(TokenType.SYMBOL);
-                consume(TokenType.COLON);
-                ASTNode argDataType = parseAtom();
-                boolean question = currentToken.getType() == TokenType.NULLABLE;
-                if (question) {
-                    advance();
-                }
-                arguments.add(new DefArgumentNode(argAtom, argDataType, question));
+                arguments.add(new DefArgumentNode(argAtom));
             }
         } else if (currentToken.getType() == TokenType.RLIST) {
             return null;
@@ -370,12 +252,12 @@ public class Parser {
         consume(TokenType.LBRACE);
         Map<String, ASTNode> keyMap = new HashMap<>();
         while (currentToken.getType() != TokenType.RBRACE && currentToken.getType() != TokenType.EOF) {
-            if (currentToken.getType() == TokenType.COLON) {
+            if (currentToken.getType()==TokenType.COLON) {
                 advance();
                 AtomNode atomNode = parseIfAtom();
                 advance();
                 ASTNode data = parse();
-                if (atomNode.getValue() == null) throw new RuntimeException("Key or value is missing");
+                atomNode.getValue();
                 keyMap.put(atomNode.getValue(), data);
             } else {
                 throw new RuntimeException("a map must require a proper :key " + currentToken);
@@ -415,34 +297,6 @@ public class Parser {
                 yield new AtomNode(TokenType.NONE, "Unit");
             case DOT:
                 yield new AtomNode(TokenType.DOT, token.getValue());
-            case COLON:
-                yield new AtomNode(TokenType.COLON, token.getValue());
-            case NULL:
-                yield new AtomNode(TokenType.NULL, token.getValue());
-            case NULLABLE:
-                yield new AtomNode(TokenType.NULLABLE, token.getValue());
-            case ANY_KEYWORD:
-                yield new AtomNode(TokenType.ANY_KEYWORD, token.getValue());
-            case STRING_KEYWORD:
-                yield new AtomNode(TokenType.STRING_KEYWORD, token.getValue());
-            case INT_KEYWORD:
-                yield new AtomNode(TokenType.INT_KEYWORD, token.getValue());
-            case DOUBLE_KEYWORD:
-                yield new AtomNode(TokenType.DOUBLE_KEYWORD, token.getValue());
-            case BOOLEAN_KEYWORD:
-                yield new AtomNode(TokenType.BOOLEAN_KEYWORD, token.getValue());
-            case FLOAT_KEYWORD:
-                yield new AtomNode(TokenType.FLOAT_KEYWORD, token.getValue());
-            case BYTE_KEYWORD:
-                yield new AtomNode(TokenType.BYTE_KEYWORD, token.getValue());
-            case SHORT_KEYWORD:
-                yield new AtomNode(TokenType.SHORT_KEYWORD, token.getValue());
-            case LONG_KEYWORD:
-                yield new AtomNode(TokenType.LONG_KEYWORD, token.getValue());
-            case UBYTE_KEYWORD:
-                yield new AtomNode(TokenType.UBYTE_KEYWORD, token.getValue());
-            case ULONG_KEYWORD:
-                yield new AtomNode(TokenType.ULONG_KEYWORD, token.getValue());
             case SYMBOL:
                 // symbol[key]
                 if (currentToken.getType() == TokenType.LLIST) {
@@ -492,18 +346,6 @@ public class Parser {
             case COLON -> new AtomNode(TokenType.COLON, currentToken.getValue());
             case DOT -> new AtomNode(TokenType.DOT, currentToken.getValue());
             case NULL -> new AtomNode(TokenType.NULL, currentToken.getValue());
-            case NULLABLE -> new AtomNode(TokenType.NULLABLE, currentToken.getValue());
-            case ANY_KEYWORD -> new AtomNode(TokenType.ANY_KEYWORD, currentToken.getValue());
-            case STRING_KEYWORD -> new AtomNode(TokenType.STRING_KEYWORD, currentToken.getValue());
-            case INT_KEYWORD -> new AtomNode(TokenType.INT_KEYWORD, currentToken.getValue());
-            case DOUBLE_KEYWORD -> new AtomNode(TokenType.DOUBLE_KEYWORD, currentToken.getValue());
-            case BOOLEAN_KEYWORD -> new AtomNode(TokenType.BOOLEAN_KEYWORD, currentToken.getValue());
-            case FLOAT_KEYWORD -> new AtomNode(TokenType.FLOAT_KEYWORD, currentToken.getValue());
-            case BYTE_KEYWORD -> new AtomNode(TokenType.BYTE_KEYWORD, currentToken.getValue());
-            case SHORT_KEYWORD -> new AtomNode(TokenType.SHORT_KEYWORD, currentToken.getValue());
-            case LONG_KEYWORD -> new AtomNode(TokenType.LONG_KEYWORD, currentToken.getValue());
-            case UBYTE_KEYWORD -> new AtomNode(TokenType.UBYTE_KEYWORD, currentToken.getValue());
-            case ULONG_KEYWORD -> new AtomNode(TokenType.ULONG_KEYWORD, currentToken.getValue());
             default -> throw new RuntimeException("Unexpected token: " + currentToken);
         };
     }

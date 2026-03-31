@@ -66,7 +66,6 @@ class AtomNode(tokenType: TokenType, var value: String) : ASTNode() {
             TokenType.NONE -> "Unit"
             TokenType.STRING -> value
             TokenType.BOOLEAN -> value
-            TokenType.COLON -> value
             TokenType.EOF -> throw Exception("code exited with partial execution")
             TokenType.THIS -> "this."
             TokenType.INT -> value

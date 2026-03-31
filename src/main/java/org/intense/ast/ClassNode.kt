@@ -21,7 +21,7 @@ class ClassNode(atom: AtomNode, dataListNode: MutableList<ASTNode>) : ASTNode() 
                 output.append(it.toKotlinCode(env))
             }
         }
-        return "\nclass "+ name.value +" {\n " + output.toString() + " }"
+        return "\nstruct "+ name.value +" {\n " + output.toString() + " }"
 
     }
 }

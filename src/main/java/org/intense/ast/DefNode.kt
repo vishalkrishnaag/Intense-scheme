@@ -9,13 +9,11 @@ class DefNode(
     returnType: ASTNode,
     defArguments: MutableList<DefArgumentNode>? = null,
     dataListNode: MutableList<ASTNode>,
-    questions : Boolean
 ) : ASTNode() {
     private var body: MutableList<ASTNode> = dataListNode
     private var name: AtomNode = atom
     private var dataType = returnType
     private var arguments:List<DefArgumentNode>? = defArguments
-    private var question:Boolean = questions
 
     override fun inferType(env: SymbolTable): Type {
         val argTypes = mutableListOf<Type>()
@@ -30,7 +28,7 @@ class DefNode(
     override fun toKotlinCode(env: SymbolTable): String {
         val code = StringBuilder()
 
-        code.append("fun " + name.value)
+        code.append("void " + name.value)
         if (arguments !=null && arguments?.isNotEmpty() == true) {
             val args: StringBuilder = StringBuilder()
             for (it in arguments?.indices!!) {
@@ -40,16 +38,12 @@ class DefNode(
                 }
 
             }
-            if(question)
-            {
-                code.append("(${args}) :" + dataType.toKotlinCode(env) + "? {\n\t")
-            }
-                else{
-                code.append("(${args}) :" + dataType.toKotlinCode(env) + "{\n\t")
-            }
+            //TODO dataType.toKotlinCode(env) need to implement based on dynamic calculation
+            code.append("(${args})"  + "{\n\t")
 
         } else {
-            code.append("() :" + dataType.toKotlinCode(env) + "{\n\t")
+            // TODO + dataType.toKotlinCode(env)
+            code.append("() "  + "{\n\t")
         }
 
         for (it in body) {
